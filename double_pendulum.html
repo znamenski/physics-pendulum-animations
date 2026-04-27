@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Double Pendulum Simulation</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      color: #222;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 18px 0 6px;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      margin-bottom: 14px;
+      color: #555;
+      font-size: 15px;
+      text-align: center;
+      max-width: 850px;
+    }
+
+    .container {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 10px 20px 25px;
+    }
+
+    canvas {
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .panel {
+      width: 330px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .section-title {
+      margin-top: 18px;
+      margin-bottom: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #333;
+      border-bottom: 1px solid #e5e5e5;
+      padding-bottom: 4px;
+    }
+
+    .control {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .value {
+      font-size: 13px;
+      color: #555;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin: 4px 4px 4px 0;
+      background: #2d6cdf;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #1f55b5;
+    }
+
+    .secondary {
+      background: #6c757d;
+    }
+
+    .secondary:hover {
+      background: #555f66;
+    }
+
+    .note {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #444;
+      background: #f7f7f7;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Double Pendulum Simulation</h1>
+  <div class="subtitle">
+    A real-time HTML + JavaScript model of a double pendulum. The second pendulum is attached to the mass of the first pendulum. You can change the initial angles, masses, lengths, gravity, and simulation speed.
+  </div>
+
+  <div class="container">
+    <canvas id="canvas" width="720" height="560"></canvas>
+
+    <div class="panel">
+      <h2>Controls</h2>
+
+      <div class="section-title">Initial Conditions</div>
+
+      <div class="control">
+        <label for="theta1">Initial angle θ₁</label>
+        <input id="theta1" type="range" min="-170" max="170" value="120" step="1" />
+        <div class="value"><span id="theta1Value">120</span>°</div>
+      </div>
+
+      <div class="control">
+        <label for="theta2">Initial angle θ₂</label>
+        <input id="theta2" type="range" min="-170" max="170" value="-20" step="1" />
+        <div class="value"><span id="theta2Value">-20</span>°</div>
+      </div>
+
+      <div class="section-title">Pendulum Parameters</div>
+
+      <div class="control">
+        <label for="mass1">Mass m₁</label>
+        <input id="mass1" type="range" min="0.2" max="5" value="1" step="0.1" />
+        <div class="value"><span id="mass1Value">1.0</span> kg</div>
+      </div>
+
+      <div class="control">
+        <label for="mass2">Mass m₂</label>
+        <input id="mass2" type="range" min="0.2" max="5" value="1" step="0.1" />
+        <div class="value"><span id="mass2Value">1.0</span> kg</div>
+      </div>
+
+      <div class="control">
+        <label for="length1">Length L₁</label>
+        <input id="length1" type="range" min="0.5" max="2.2" value="1.45" step="0.05" />
+        <div class="value"><span id="length1Value">1.45</span> m</div>
+      </div>
+
+      <div class="control">
+        <label for="length2">Length L₂</label>
+        <input id="length2" type="range" min="0.5" max="2.2" value="1.45" step="0.05" />
+        <div class="value"><span id="length2Value">1.45</span> m</div>
+      </div>
+
+      <div class="section-title">Simulation Settings</div>
+
+      <div class="control">
+        <label for="gravity">Gravity g</label>
+        <input id="gravity" type="range" min="1" max="30" value="9.81" step="0.1" />
+        <div class="value"><span id="gravityValue">9.81</span> m/s²</div>
+      </div>
+
+      <div class="control">
+        <label for="speed">Simulation speed</label>
+        <input id="speed" type="range" min="0.2" max="3" value="1" step="0.1" />
+        <div class="value"><span id="speedValue">1.0</span>×</div>
+      </div>
+
+      <button id="startPause">Pause</button>
+      <button id="reset" class="secondary">Reset</button>
+      <button id="clearTrace" class="secondary">Clear Trace</button>
+
+      <div class="control" style="margin-top: 10px;">
+        <label>
+          <input id="showTrace" type="checkbox" checked />
+          Show trajectory of the second mass
+        </label>
+      </div>
+
+      <div class="note">
+        This model uses the standard double-pendulum equations and fourth-order Runge-Kutta numerical integration. The motion can become chaotic, which means that small changes in initial conditions may produce very different trajectories.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const theta1Slider = document.getElementById("theta1");
+    const theta2Slider = document.getElementById("theta2");
+    const mass1Slider = document.getElementById("mass1");
+    const mass2Slider = document.getElementById("mass2");
+    const length1Slider = document.getElementById("length1");
+    const length2Slider = document.getElementById("length2");
+    const gravitySlider = document.getElementById("gravity");
+    const speedSlider = document.getElementById("speed");
+
+    const theta1Value = document.getElementById("theta1Value");
+    const theta2Value = document.getElementById("theta2Value");
+    const mass1Value = document.getElementById("mass1Value");
+    const mass2Value = document.getElementById("mass2Value");
+    const length1Value = document.getElementById("length1Value");
+    const length2Value = document.getElementById("length2Value");
+    const gravityValue = document.getElementById("gravityValue");
+    const speedValue = document.getElementById("speedValue");
+
+    const startPauseButton = document.getElementById("startPause");
+    const resetButton = document.getElementById("reset");
+    const clearTraceButton = document.getElementById("clearTrace");
+    const showTraceCheckbox = document.getElementById("showTrace");
+
+    // Physical parameters. Lengths are in arbitrary simulation units.
+    let L1 = 1.45;
+    let L2 = 1.45;
+    let m1 = 1.0;
+    let m2 = 1.0;
+    let g = 9.81;
+
+    // State variables: angles and angular velocities.
+    let theta1;
+    let theta2;
+    let omega1 = 0;
+    let omega2 = 0;
+
+    let running = true;
+    let trace = [];
+    const maxTraceLength = 1200;
+
+    const originX = canvas.width / 2;
+    const originY = 125;
+    const scale = 130;
+
+    function degreesToRadians(degrees) {
+      return degrees * Math.PI / 180;
+    }
+
+    function readParametersFromSliders() {
+      m1 = Number(mass1Slider.value);
+      m2 = Number(mass2Slider.value);
+      L1 = Number(length1Slider.value);
+      L2 = Number(length2Slider.value);
+      g = Number(gravitySlider.value);
+    }
+
+    function resetSimulation() {
+      readParametersFromSliders();
+      theta1 = degreesToRadians(Number(theta1Slider.value));
+      theta2 = degreesToRadians(Number(theta2Slider.value));
+      omega1 = 0;
+      omega2 = 0;
+      trace = [];
+    }
+
+    function getDerivatives(state) {
+      const th1 = state.theta1;
+      const th2 = state.theta2;
+      const w1 = state.omega1;
+      const w2 = state.omega2;
+
+      const delta = th2 - th1;
+      const den1 = (m1 + m2) * L1 - m2 * L1 * Math.cos(delta) * Math.cos(delta);
+      const den2 = (L2 / L1) * den1;
+
+      const alpha1 = (
+        m2 * L1 * w1 * w1 * Math.sin(delta) * Math.cos(delta) +
+        m2 * g * Math.sin(th2) * Math.cos(delta) +
+        m2 * L2 * w2 * w2 * Math.sin(delta) -
+        (m1 + m2) * g * Math.sin(th1)
+      ) / den1;
+
+      const alpha2 = (
+        -m2 * L2 * w2 * w2 * Math.sin(delta) * Math.cos(delta) +
+        (m1 + m2) * g * Math.sin(th1) * Math.cos(delta) -
+        (m1 + m2) * L1 * w1 * w1 * Math.sin(delta) -
+        (m1 + m2) * g * Math.sin(th2)
+      ) / den2;
+
+      return {
+        theta1: w1,
+        theta2: w2,
+        omega1: alpha1,
+        omega2: alpha2
+      };
+    }
+
+    function addStates(a, b, factor) {
+      return {
+        theta1: a.theta1 + b.theta1 * factor,
+        theta2: a.theta2 + b.theta2 * factor,
+        omega1: a.omega1 + b.omega1 * factor,
+        omega2: a.omega2 + b.omega2 * factor
+      };
+    }
+
+    function integrateRK4(dt) {
+      const state = { theta1, theta2, omega1, omega2 };
+
+      const k1 = getDerivatives(state);
+      const k2 = getDerivatives(addStates(state, k1, dt / 2));
+      const k3 = getDerivatives(addStates(state, k2, dt / 2));
+      const k4 = getDerivatives(addStates(state, k3, dt));
+
+      theta1 += dt / 6 * (k1.theta1 + 2 * k2.theta1 + 2 * k3.theta1 + k4.theta1);
+      theta2 += dt / 6 * (k1.theta2 + 2 * k2.theta2 + 2 * k3.theta2 + k4.theta2);
+      omega1 += dt / 6 * (k1.omega1 + 2 * k2.omega1 + 2 * k3.omega1 + k4.omega1);
+      omega2 += dt / 6 * (k1.omega2 + 2 * k2.omega2 + 2 * k3.omega2 + k4.omega2);
+    }
+
+    function getPositions() {
+      const x1 = originX + scale * L1 * Math.sin(theta1);
+      const y1 = originY + scale * L1 * Math.cos(theta1);
+
+      const x2 = x1 + scale * L2 * Math.sin(theta2);
+      const y2 = y1 + scale * L2 * Math.cos(theta2);
+
+      return { x1, y1, x2, y2 };
+    }
+
+    function drawGrid() {
+      ctx.save();
+      ctx.strokeStyle = "#eef1f5";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x <= canvas.width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y <= canvas.height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawTrace() {
+      if (!showTraceCheckbox.checked || trace.length < 2) return;
+
+      ctx.save();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(trace[0].x, trace[0].y);
+
+      for (let i = 1; i < trace.length; i++) {
+        ctx.lineTo(trace[i].x, trace[i].y);
+      }
+
+      ctx.strokeStyle = "rgba(220, 20, 60, 0.55)";
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPendulum() {
+      const { x1, y1, x2, y2 } = getPositions();
+
+      ctx.save();
+
+      // Rods
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#222";
+      ctx.beginPath();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Pivot
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.arc(originX, originY, 7, 0, 2 * Math.PI);
+      ctx.fill();
+
+      // The displayed mass radius changes slightly with mass.
+      const r1 = 12 + 4 * Math.sqrt(m1);
+      const r2 = 12 + 4 * Math.sqrt(m2);
+
+      // First mass
+      ctx.fillStyle = "#2d6cdf";
+      ctx.beginPath();
+      ctx.arc(x1, y1, r1, 0, 2 * Math.PI);
+      ctx.fill();
+
+      // Second mass
+      ctx.fillStyle = "#dc143c";
+      ctx.beginPath();
+      ctx.arc(x2, y2, r2, 0, 2 * Math.PI);
+      ctx.fill();
+
+      // Labels
+      ctx.fillStyle = "#333";
+      ctx.font = "15px Arial";
+      ctx.fillText("m₁", x1 + r1 + 5, y1 - 8);
+      ctx.fillText("m₂", x2 + r2 + 5, y2 - 8);
+
+      ctx.restore();
+    }
+
+    function drawInfo() {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.fillRect(16, 16, 300, 132);
+      ctx.strokeStyle = "#ddd";
+      ctx.strokeRect(16, 16, 300, 132);
+
+      ctx.fillStyle = "#222";
+      ctx.font = "14px Arial";
+      ctx.fillText(`θ₁ = ${(theta1 * 180 / Math.PI).toFixed(1)}°`, 30, 42);
+      ctx.fillText(`θ₂ = ${(theta2 * 180 / Math.PI).toFixed(1)}°`, 30, 64);
+      ctx.fillText(`ω₁ = ${omega1.toFixed(2)} rad/s`, 150, 42);
+      ctx.fillText(`ω₂ = ${omega2.toFixed(2)} rad/s`, 150, 64);
+      ctx.fillText(`m₁ = ${m1.toFixed(1)} kg`, 30, 88);
+      ctx.fillText(`m₂ = ${m2.toFixed(1)} kg`, 150, 88);
+      ctx.fillText(`L₁ = ${L1.toFixed(2)} m`, 30, 110);
+      ctx.fillText(`L₂ = ${L2.toFixed(2)} m`, 150, 110);
+      ctx.fillText(`Trace points: ${trace.length}`, 30, 132);
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+      drawTrace();
+      drawPendulum();
+      drawInfo();
+    }
+
+    let lastTime = performance.now();
+
+    function animate(now) {
+      const realDt = Math.min((now - lastTime) / 1000, 0.04);
+      lastTime = now;
+
+      if (running) {
+        const speed = Number(speedSlider.value);
+        const totalDt = realDt * speed;
+
+        // Several smaller steps give a more stable result.
+        const steps = 5;
+        const dt = totalDt / steps;
+
+        for (let i = 0; i < steps; i++) {
+          integrateRK4(dt);
+        }
+
+        const pos = getPositions();
+        trace.push({ x: pos.x2, y: pos.y2 });
+        if (trace.length > maxTraceLength) {
+          trace.shift();
+        }
+      }
+
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    function updateSliderLabels() {
+      theta1Value.textContent = theta1Slider.value;
+      theta2Value.textContent = theta2Slider.value;
+      mass1Value.textContent = Number(mass1Slider.value).toFixed(1);
+      mass2Value.textContent = Number(mass2Slider.value).toFixed(1);
+      length1Value.textContent = Number(length1Slider.value).toFixed(2);
+      length2Value.textContent = Number(length2Slider.value).toFixed(2);
+      gravityValue.textContent = Number(gravitySlider.value).toFixed(2);
+      speedValue.textContent = Number(speedSlider.value).toFixed(1);
+    }
+
+    function resetAfterParameterChange() {
+      updateSliderLabels();
+      resetSimulation();
+      draw();
+    }
+
+    theta1Slider.addEventListener("input", resetAfterParameterChange);
+    theta2Slider.addEventListener("input", resetAfterParameterChange);
+    mass1Slider.addEventListener("input", resetAfterParameterChange);
+    mass2Slider.addEventListener("input", resetAfterParameterChange);
+    length1Slider.addEventListener("input", resetAfterParameterChange);
+    length2Slider.addEventListener("input", resetAfterParameterChange);
+
+    gravitySlider.addEventListener("input", () => {
+      updateSliderLabels();
+      g = Number(gravitySlider.value);
+    });
+
+    speedSlider.addEventListener("input", updateSliderLabels);
+
+    startPauseButton.addEventListener("click", () => {
+      running = !running;
+      startPauseButton.textContent = running ? "Pause" : "Start";
+    });
+
+    resetButton.addEventListener("click", () => {
+      resetSimulation();
+      draw();
+    });
+
+    clearTraceButton.addEventListener("click", () => {
+      trace = [];
+    });
+
+    updateSliderLabels();
+    resetSimulation();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

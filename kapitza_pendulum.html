@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kapitza Pendulum: Vertically Oscillating Support</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      color: #222;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 18px 0 6px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .subtitle {
+      margin-bottom: 14px;
+      color: #555;
+      font-size: 15px;
+      text-align: center;
+      max-width: 900px;
+      padding: 0 16px;
+    }
+
+    .container {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 10px 20px 25px;
+    }
+
+    canvas {
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .panel {
+      width: 345px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .section-title {
+      margin-top: 18px;
+      margin-bottom: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #333;
+      border-bottom: 1px solid #e5e5e5;
+      padding-bottom: 4px;
+    }
+
+    .control {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .value {
+      font-size: 13px;
+      color: #555;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin: 4px 4px 4px 0;
+      background: #2d6cdf;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #1f55b5;
+    }
+
+    .secondary {
+      background: #6c757d;
+    }
+
+    .secondary:hover {
+      background: #555f66;
+    }
+
+    .note {
+      font-size: 13px;
+      line-height: 1.4;
+      color: #444;
+      background: #f7f7f7;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .formula {
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      background: #eef3ff;
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 8px;
+      color: #1b376d;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <h1>Kapitza Pendulum Simulation</h1>
+  <div class="subtitle">
+    A real-time HTML + JavaScript model of a pendulum whose support point moves periodically up and down. The default parameters are chosen so that the bob can remain dynamically near the inverted position, above the support point.
+  </div>
+
+  <div class="container">
+    <canvas id="canvas" width="760" height="600"></canvas>
+
+    <div class="panel">
+      <h2>Controls</h2>
+
+      <div class="section-title">Initial Conditions</div>
+
+      <div class="control">
+        <label for="angle">Initial angle from the upward vertical</label>
+        <input id="angle" type="range" min="-60" max="60" value="5" step="1" />
+        <div class="value"><span id="angleValue">5</span>°</div>
+      </div>
+
+      <div class="control">
+        <label for="omega">Initial angular velocity</label>
+        <input id="omega" type="range" min="-5" max="5" value="0" step="0.1" />
+        <div class="value"><span id="omegaValue">0.0</span> rad/s</div>
+      </div>
+
+      <div class="section-title">Pendulum Parameters</div>
+
+      <div class="control">
+        <label for="mass">Mass m</label>
+        <input id="mass" type="range" min="0.2" max="5" value="1" step="0.1" />
+        <div class="value"><span id="massValue">1.0</span> kg</div>
+      </div>
+
+      <div class="control">
+        <label for="length">Length L</label>
+        <input id="length" type="range" min="0.4" max="2" value="1" step="0.05" />
+        <div class="value"><span id="lengthValue">1.00</span> m</div>
+      </div>
+
+      <div class="section-title">Vertical Motion of the Support</div>
+
+      <div class="control">
+        <label for="amplitude">Oscillation amplitude A</label>
+        <input id="amplitude" type="range" min="0" max="0.45" value="0.20" step="0.01" />
+        <div class="value"><span id="amplitudeValue">0.20</span> m</div>
+      </div>
+
+      <div class="control">
+        <label for="frequency">Oscillation frequency f</label>
+        <input id="frequency" type="range" min="0" max="10" value="4" step="0.1" />
+        <div class="value"><span id="frequencyValue">4.0</span> Hz</div>
+      </div>
+
+      <div class="section-title">Simulation Settings</div>
+
+      <div class="control">
+        <label for="gravity">Gravity g</label>
+        <input id="gravity" type="range" min="1" max="30" value="9.81" step="0.1" />
+        <div class="value"><span id="gravityValue">9.81</span> m/s²</div>
+      </div>
+
+      <div class="control">
+        <label for="damping">Small damping</label>
+        <input id="damping" type="range" min="0" max="0.6" value="0.06" step="0.01" />
+        <div class="value"><span id="dampingValue">0.06</span> 1/s</div>
+      </div>
+
+      <div class="control">
+        <label for="speed">Simulation speed</label>
+        <input id="speed" type="range" min="0.1" max="2" value="0.65" step="0.05" />
+        <div class="value"><span id="speedValue">0.65</span>×</div>
+      </div>
+
+      <button id="startPause">Pause</button>
+      <button id="reset" class="secondary">Reset</button>
+      <button id="clearTrace" class="secondary">Clear Trace</button>
+
+      <div class="control" style="margin-top: 10px;">
+        <label>
+          <input id="showTrace" type="checkbox" checked />
+          Show trajectory of the bob
+        </label>
+      </div>
+
+      <div class="control">
+        <label>
+          <input id="showGhost" type="checkbox" checked />
+          Show the ordinary downward position as a reference
+        </label>
+      </div>
+
+      <div class="note">
+        The default values use a Kapitza pendulum regime: L = 1.00 m, A = 0.20 m, f = 4.0 Hz. The support acceleration is strong and rapid enough to make the inverted position dynamically stable.
+        <div class="formula">
+          Approximate stability condition:<br>
+          A² Ω² &gt; 2gL, where Ω = 2πf.<br>
+          With A = 0.20 m and f = 4.0 Hz:<br>
+          A² Ω² ≈ 25.3 m²/s², 2gL ≈ 19.6 m²/s².
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const angleSlider = document.getElementById("angle");
+    const omegaSlider = document.getElementById("omega");
+    const massSlider = document.getElementById("mass");
+    const lengthSlider = document.getElementById("length");
+    const amplitudeSlider = document.getElementById("amplitude");
+    const frequencySlider = document.getElementById("frequency");
+    const gravitySlider = document.getElementById("gravity");
+    const dampingSlider = document.getElementById("damping");
+    const speedSlider = document.getElementById("speed");
+
+    const angleValue = document.getElementById("angleValue");
+    const omegaValue = document.getElementById("omegaValue");
+    const massValue = document.getElementById("massValue");
+    const lengthValue = document.getElementById("lengthValue");
+    const amplitudeValue = document.getElementById("amplitudeValue");
+    const frequencyValue = document.getElementById("frequencyValue");
+    const gravityValue = document.getElementById("gravityValue");
+    const dampingValue = document.getElementById("dampingValue");
+    const speedValue = document.getElementById("speedValue");
+
+    const startPauseButton = document.getElementById("startPause");
+    const resetButton = document.getElementById("reset");
+    const clearTraceButton = document.getElementById("clearTrace");
+    const showTraceCheckbox = document.getElementById("showTrace");
+    const showGhostCheckbox = document.getElementById("showGhost");
+
+    // Physical parameters.
+    let mass = 1.0;
+    let length = 1.0;
+    let amplitude = 0.20;
+    let frequency = 4.0;
+    let gravity = 9.81;
+    let damping = 0.06;
+
+    // State variables.
+    // theta = 0 means the bob is exactly above the support point.
+    // This is the inverted position.
+    let theta = 0;
+    let angularVelocity = 0;
+    let time = 0;
+
+    let running = true;
+    let trace = [];
+    const maxTraceLength = 1300;
+
+    const originX = canvas.width / 2;
+    const basePivotY = 360;
+    const scale = 180;
+
+    function degreesToRadians(degrees) {
+      return degrees * Math.PI / 180;
+    }
+
+    function radiansToDegrees(radians) {
+      return radians * 180 / Math.PI;
+    }
+
+    function readParametersFromSliders() {
+      mass = Number(massSlider.value);
+      length = Number(lengthSlider.value);
+      amplitude = Number(amplitudeSlider.value);
+      frequency = Number(frequencySlider.value);
+      gravity = Number(gravitySlider.value);
+      damping = Number(dampingSlider.value);
+    }
+
+    function supportDisplacementMeters(t) {
+      // Positive value means upward motion in physical coordinates.
+      return amplitude * Math.cos(2 * Math.PI * frequency * t);
+    }
+
+    function supportAccelerationMeters(t) {
+      // Second derivative of A cos(Omega t).
+      const omegaDrive = 2 * Math.PI * frequency;
+      return -amplitude * omegaDrive * omegaDrive * Math.cos(omegaDrive * t);
+    }
+
+    function getSupportPixelY(t) {
+      // In canvas coordinates, smaller y means higher position.
+      return basePivotY - scale * supportDisplacementMeters(t);
+    }
+
+    function getDerivatives(state) {
+      const th = state.theta;
+      const w = state.angularVelocity;
+      const t = state.time;
+
+      // Equation for theta measured from the upward vertical:
+      // theta'' = [(g + y_p'') / L] sin(theta) - damping * theta'
+      // Here y_p is the support displacement in the upward direction.
+      const supportAcc = supportAccelerationMeters(t);
+      const angularAcceleration = ((gravity + supportAcc) / length) * Math.sin(th) - damping * w;
+
+      return {
+        theta: w,
+        angularVelocity: angularAcceleration,
+        time: 1
+      };
+    }
+
+    function addStates(a, b, factor) {
+      return {
+        theta: a.theta + b.theta * factor,
+        angularVelocity: a.angularVelocity + b.angularVelocity * factor,
+        time: a.time + b.time * factor
+      };
+    }
+
+    function integrateRK4(dt) {
+      const state = { theta, angularVelocity, time };
+
+      const k1 = getDerivatives(state);
+      const k2 = getDerivatives(addStates(state, k1, dt / 2));
+      const k3 = getDerivatives(addStates(state, k2, dt / 2));
+      const k4 = getDerivatives(addStates(state, k3, dt));
+
+      theta += dt / 6 * (k1.theta + 2 * k2.theta + 2 * k3.theta + k4.theta);
+      angularVelocity += dt / 6 * (k1.angularVelocity + 2 * k2.angularVelocity + 2 * k3.angularVelocity + k4.angularVelocity);
+      time += dt;
+
+      // Keep the angle in a readable range.
+      if (theta > Math.PI) theta -= 2 * Math.PI;
+      if (theta < -Math.PI) theta += 2 * Math.PI;
+    }
+
+    function getPositions() {
+      const pivotX = originX;
+      const pivotY = getSupportPixelY(time);
+
+      // theta = 0 places the bob above the support.
+      const bobX = pivotX + scale * length * Math.sin(theta);
+      const bobY = pivotY - scale * length * Math.cos(theta);
+
+      // Ordinary downward reference position.
+      const downX = pivotX;
+      const downY = pivotY + scale * length;
+
+      return { pivotX, pivotY, bobX, bobY, downX, downY };
+    }
+
+    function resetSimulation() {
+      readParametersFromSliders();
+      theta = degreesToRadians(Number(angleSlider.value));
+      angularVelocity = Number(omegaSlider.value);
+      time = 0;
+      trace = [];
+    }
+
+    function updateSliderLabels() {
+      angleValue.textContent = angleSlider.value;
+      omegaValue.textContent = Number(omegaSlider.value).toFixed(1);
+      massValue.textContent = Number(massSlider.value).toFixed(1);
+      lengthValue.textContent = Number(lengthSlider.value).toFixed(2);
+      amplitudeValue.textContent = Number(amplitudeSlider.value).toFixed(2);
+      frequencyValue.textContent = Number(frequencySlider.value).toFixed(1);
+      gravityValue.textContent = Number(gravitySlider.value).toFixed(2);
+      dampingValue.textContent = Number(dampingSlider.value).toFixed(2);
+      speedValue.textContent = Number(speedSlider.value).toFixed(2);
+    }
+
+    function resetAfterParameterChange() {
+      updateSliderLabels();
+      resetSimulation();
+      draw();
+    }
+
+    function drawGrid() {
+      ctx.save();
+      ctx.strokeStyle = "#eef1f5";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x <= canvas.width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y <= canvas.height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawSupportPath() {
+      ctx.save();
+      const topY = basePivotY - scale * amplitude;
+      const bottomY = basePivotY + scale * amplitude;
+
+      ctx.strokeStyle = "#b7c4d9";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(originX, topY);
+      ctx.lineTo(originX, bottomY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#56657f";
+      ctx.font = "13px Arial";
+      ctx.fillText("vertical support motion", originX + 12, topY + 16);
+      ctx.restore();
+    }
+
+    function drawTrace() {
+      if (!showTraceCheckbox.checked || trace.length < 2) return;
+
+      ctx.save();
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(trace[0].x, trace[0].y);
+
+      for (let i = 1; i < trace.length; i++) {
+        ctx.lineTo(trace[i].x, trace[i].y);
+      }
+
+      ctx.strokeStyle = "rgba(220, 20, 60, 0.55)";
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawPendulum() {
+      const { pivotX, pivotY, bobX, bobY, downX, downY } = getPositions();
+
+      ctx.save();
+
+      if (showGhostCheckbox.checked) {
+        ctx.strokeStyle = "rgba(120, 120, 120, 0.35)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY);
+        ctx.lineTo(downX, downY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "rgba(120, 120, 120, 0.35)";
+        ctx.beginPath();
+        ctx.arc(downX, downY, 10, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = "#777";
+        ctx.font = "13px Arial";
+        ctx.fillText("ordinary downward position", downX + 14, downY + 4);
+      }
+
+      // Support block
+      ctx.fillStyle = "#222";
+      ctx.fillRect(pivotX - 46, pivotY - 8, 92, 16);
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, 7, 0, 2 * Math.PI);
+      ctx.fill();
+
+      // Rod
+      ctx.strokeStyle = "#222";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(pivotX, pivotY);
+      ctx.lineTo(bobX, bobY);
+      ctx.stroke();
+
+      // Bob. The displayed radius changes slightly with mass.
+      const bobRadius = 13 + 4 * Math.sqrt(mass);
+      ctx.fillStyle = "#dc143c";
+      ctx.beginPath();
+      ctx.arc(bobX, bobY, bobRadius, 0, 2 * Math.PI);
+      ctx.fill();
+
+      ctx.fillStyle = "#333";
+      ctx.font = "15px Arial";
+      ctx.fillText("bob", bobX + bobRadius + 5, bobY - 8);
+
+      // Label showing when the bob is above the support.
+      if (bobY < pivotY) {
+        ctx.fillStyle = "#0a7a3d";
+        ctx.font = "bold 15px Arial";
+        ctx.fillText("The bob is above the support point", 24, canvas.height - 24);
+      } else {
+        ctx.fillStyle = "#9a4a00";
+        ctx.font = "bold 15px Arial";
+        ctx.fillText("The bob is below the support point", 24, canvas.height - 24);
+      }
+
+      ctx.restore();
+    }
+
+    function drawInfo() {
+      const omegaDrive = 2 * Math.PI * frequency;
+      const lhs = amplitude * amplitude * omegaDrive * omegaDrive;
+      const rhs = 2 * gravity * length;
+      const stableText = lhs > rhs ? "above threshold" : "below threshold";
+
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.90)";
+      ctx.fillRect(16, 16, 360, 165);
+      ctx.strokeStyle = "#ddd";
+      ctx.strokeRect(16, 16, 360, 165);
+
+      ctx.fillStyle = "#222";
+      ctx.font = "14px Arial";
+      ctx.fillText(`time = ${time.toFixed(2)} s`, 30, 42);
+      ctx.fillText(`angle from upward vertical = ${radiansToDegrees(theta).toFixed(1)}°`, 30, 64);
+      ctx.fillText(`angular velocity = ${angularVelocity.toFixed(2)} rad/s`, 30, 86);
+      ctx.fillText(`m = ${mass.toFixed(1)} kg, L = ${length.toFixed(2)} m`, 30, 108);
+      ctx.fillText(`A = ${amplitude.toFixed(2)} m, f = ${frequency.toFixed(1)} Hz`, 30, 130);
+      ctx.fillText(`A²Ω² = ${lhs.toFixed(1)}, 2gL = ${rhs.toFixed(1)}: ${stableText}`, 30, 152);
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+      drawSupportPath();
+      drawTrace();
+      drawPendulum();
+      drawInfo();
+    }
+
+    let lastFrameTime = performance.now();
+
+    function animate(now) {
+      const realDt = Math.min((now - lastFrameTime) / 1000, 0.04);
+      lastFrameTime = now;
+
+      if (running) {
+        const speed = Number(speedSlider.value);
+        const totalDt = realDt * speed;
+
+        // Use many small integration steps because the support oscillates rapidly.
+        const steps = 20;
+        const dt = totalDt / steps;
+
+        for (let i = 0; i < steps; i++) {
+          integrateRK4(dt);
+        }
+
+        const pos = getPositions();
+        trace.push({ x: pos.bobX, y: pos.bobY });
+        if (trace.length > maxTraceLength) {
+          trace.shift();
+        }
+      }
+
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    angleSlider.addEventListener("input", resetAfterParameterChange);
+    omegaSlider.addEventListener("input", resetAfterParameterChange);
+    massSlider.addEventListener("input", resetAfterParameterChange);
+    lengthSlider.addEventListener("input", resetAfterParameterChange);
+    amplitudeSlider.addEventListener("input", resetAfterParameterChange);
+    frequencySlider.addEventListener("input", resetAfterParameterChange);
+    gravitySlider.addEventListener("input", resetAfterParameterChange);
+    dampingSlider.addEventListener("input", resetAfterParameterChange);
+    speedSlider.addEventListener("input", updateSliderLabels);
+
+    startPauseButton.addEventListener("click", () => {
+      running = !running;
+      startPauseButton.textContent = running ? "Pause" : "Start";
+    });
+
+    resetButton.addEventListener("click", () => {
+      resetSimulation();
+      draw();
+    });
+
+    clearTraceButton.addEventListener("click", () => {
+      trace = [];
+    });
+
+    updateSliderLabels();
+    resetSimulation();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
