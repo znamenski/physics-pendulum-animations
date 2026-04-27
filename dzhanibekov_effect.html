@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dzhanibekov Effect Simulation</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      color: #222;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 18px 0 6px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    .subtitle {
+      margin-bottom: 14px;
+      color: #555;
+      font-size: 15px;
+      text-align: center;
+      max-width: 980px;
+      padding: 0 16px;
+      line-height: 1.4;
+    }
+
+    .container {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
+      padding: 10px 20px 25px;
+    }
+
+    canvas {
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .panel {
+      width: 365px;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .panel h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+
+    .section-title {
+      margin-top: 18px;
+      margin-bottom: 8px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #333;
+      border-bottom: 1px solid #e5e5e5;
+      padding-bottom: 4px;
+    }
+
+    .control {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .value {
+      font-size: 13px;
+      color: #555;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin: 4px 4px 4px 0;
+      background: #2d6cdf;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #1f55b5;
+    }
+
+    .secondary {
+      background: #6c757d;
+    }
+
+    .secondary:hover {
+      background: #555f66;
+    }
+
+    .small-button {
+      font-size: 12px;
+      padding: 7px 9px;
+      background: #3a7c59;
+    }
+
+    .small-button:hover {
+      background: #2e6147;
+    }
+
+    .note {
+      font-size: 13px;
+      line-height: 1.45;
+      color: #444;
+      background: #f7f7f7;
+      border-radius: 8px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+
+    .formula {
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      background: #eef3ff;
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 8px;
+      color: #1b376d;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <h1>Dzhanibekov Effect Simulation</h1>
+  <div class="subtitle">
+    A real-time HTML + JavaScript model of torque-free rotation in zero gravity. The effect is also called the intermediate axis theorem or the tennis racket theorem. It is named after Soviet cosmonaut Vladimir Dzhanibekov, who observed the flipping motion of a rotating wing nut in space.
+  </div>
+
+  <div class="container">
+    <canvas id="canvas" width="820" height="620"></canvas>
+
+    <div class="panel">
+      <h2>Controls</h2>
+
+      <div class="section-title">Preset Motions</div>
+      <button class="small-button" id="presetIntermediate">Unstable intermediate-axis spin</button>
+      <button class="small-button" id="presetStable1">Stable axis 1 spin</button>
+      <button class="small-button" id="presetStable3">Stable axis 3 spin</button>
+
+      <div class="section-title">Initial Angular Velocity</div>
+
+      <div class="control">
+        <label for="omega1">ω₁ around body axis e₁</label>
+        <input id="omega1" type="range" min="-8" max="8" value="0.05" step="0.01" />
+        <div class="value"><span id="omega1Value">0.05</span> rad/s</div>
+      </div>
+
+      <div class="control">
+        <label for="omega2">ω₂ around body axis e₂: the intermediate axis</label>
+        <input id="omega2" type="range" min="-8" max="8" value="4.00" step="0.01" />
+        <div class="value"><span id="omega2Value">4.00</span> rad/s</div>
+      </div>
+
+      <div class="control">
+        <label for="omega3">ω₃ around body axis e₃</label>
+        <input id="omega3" type="range" min="-8" max="8" value="0.03" step="0.01" />
+        <div class="value"><span id="omega3Value">0.03</span> rad/s</div>
+      </div>
+
+      <div class="section-title">Rigid Body Geometry</div>
+
+      <div class="control">
+        <label for="mass">Mass m</label>
+        <input id="mass" type="range" min="0.2" max="5" value="1" step="0.1" />
+        <div class="value"><span id="massValue">1.0</span> kg</div>
+      </div>
+
+      <div class="control">
+        <label for="sizeX">Size along e₁</label>
+        <input id="sizeX" type="range" min="0.8" max="3.5" value="2.4" step="0.05" />
+        <div class="value"><span id="sizeXValue">2.40</span> m</div>
+      </div>
+
+      <div class="control">
+        <label for="sizeY">Size along e₂</label>
+        <input id="sizeY" type="range" min="0.4" max="2.4" value="1.0" step="0.05" />
+        <div class="value"><span id="sizeYValue">1.00</span> m</div>
+      </div>
+
+      <div class="control">
+        <label for="sizeZ">Size along e₃</label>
+        <input id="sizeZ" type="range" min="0.15" max="1.2" value="0.35" step="0.05" />
+        <div class="value"><span id="sizeZValue">0.35</span> m</div>
+      </div>
+
+      <div class="section-title">Simulation Settings</div>
+
+      <div class="control">
+        <label for="speed">Simulation speed</label>
+        <input id="speed" type="range" min="0.1" max="2" value="0.7" step="0.05" />
+        <div class="value"><span id="speedValue">0.70</span>×</div>
+      </div>
+
+      <button id="startPause">Pause</button>
+      <button id="reset" class="secondary">Reset</button>
+      <button id="clearTrace" class="secondary">Clear Trace</button>
+
+      <div class="control" style="margin-top: 10px;">
+        <label>
+          <input id="showTrace" type="checkbox" checked />
+          Show trace of the intermediate axis e₂
+        </label>
+      </div>
+
+      <div class="control">
+        <label>
+          <input id="showAngularMomentum" type="checkbox" checked />
+          Show angular momentum vector L
+        </label>
+      </div>
+
+      <div class="note">
+        The model uses Euler's equations for torque-free rigid-body rotation. When the body rotates mainly around the intermediate principal axis of inertia, the motion is unstable and the body periodically flips.
+        <div class="formula">
+          I₁ω̇₁ = (I₂ − I₃)ω₂ω₃<br>
+          I₂ω̇₂ = (I₃ − I₁)ω₃ω₁<br>
+          I₃ω̇₃ = (I₁ − I₂)ω₁ω₂<br><br>
+          For this body: I₁ &lt; I₂ &lt; I₃. Rotation about I₂ is unstable.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const omega1Slider = document.getElementById("omega1");
+    const omega2Slider = document.getElementById("omega2");
+    const omega3Slider = document.getElementById("omega3");
+    const massSlider = document.getElementById("mass");
+    const sizeXSlider = document.getElementById("sizeX");
+    const sizeYSlider = document.getElementById("sizeY");
+    const sizeZSlider = document.getElementById("sizeZ");
+    const speedSlider = document.getElementById("speed");
+
+    const omega1Value = document.getElementById("omega1Value");
+    const omega2Value = document.getElementById("omega2Value");
+    const omega3Value = document.getElementById("omega3Value");
+    const massValue = document.getElementById("massValue");
+    const sizeXValue = document.getElementById("sizeXValue");
+    const sizeYValue = document.getElementById("sizeYValue");
+    const sizeZValue = document.getElementById("sizeZValue");
+    const speedValue = document.getElementById("speedValue");
+
+    const startPauseButton = document.getElementById("startPause");
+    const resetButton = document.getElementById("reset");
+    const clearTraceButton = document.getElementById("clearTrace");
+    const presetIntermediateButton = document.getElementById("presetIntermediate");
+    const presetStable1Button = document.getElementById("presetStable1");
+    const presetStable3Button = document.getElementById("presetStable3");
+    const showTraceCheckbox = document.getElementById("showTrace");
+    const showAngularMomentumCheckbox = document.getElementById("showAngularMomentum");
+
+    let mass = 1.0;
+    let sizeX = 2.4;
+    let sizeY = 1.0;
+    let sizeZ = 0.35;
+
+    let I1 = 1;
+    let I2 = 2;
+    let I3 = 3;
+
+    // Angular velocity in the body frame.
+    let omega = { x: 0.05, y: 4.0, z: 0.03 };
+
+    // Quaternion q maps body coordinates to world coordinates.
+    let q = { w: 1, x: 0, y: 0, z: 0 };
+
+    let time = 0;
+    let running = true;
+    let trace = [];
+    const maxTraceLength = 900;
+    let flipCount = 0;
+    let flipSign = 1;
+
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2 + 35;
+    const viewScale = 130;
+    const cameraDistance = 7;
+
+    function readParametersFromSliders() {
+      mass = Number(massSlider.value);
+      sizeX = Number(sizeXSlider.value);
+      sizeY = Number(sizeYSlider.value);
+      sizeZ = Number(sizeZSlider.value);
+
+      // Moments of inertia for a rectangular box about its principal axes.
+      // e1 is the x-axis, e2 is the y-axis, e3 is the z-axis.
+      I1 = mass * (sizeY * sizeY + sizeZ * sizeZ) / 12;
+      I2 = mass * (sizeX * sizeX + sizeZ * sizeZ) / 12;
+      I3 = mass * (sizeX * sizeX + sizeY * sizeY) / 12;
+    }
+
+    function updateSliderLabels() {
+      omega1Value.textContent = Number(omega1Slider.value).toFixed(2);
+      omega2Value.textContent = Number(omega2Slider.value).toFixed(2);
+      omega3Value.textContent = Number(omega3Slider.value).toFixed(2);
+      massValue.textContent = Number(massSlider.value).toFixed(1);
+      sizeXValue.textContent = Number(sizeXSlider.value).toFixed(2);
+      sizeYValue.textContent = Number(sizeYSlider.value).toFixed(2);
+      sizeZValue.textContent = Number(sizeZSlider.value).toFixed(2);
+      speedValue.textContent = Number(speedSlider.value).toFixed(2);
+    }
+
+    function resetSimulation() {
+      readParametersFromSliders();
+      omega = {
+        x: Number(omega1Slider.value),
+        y: Number(omega2Slider.value),
+        z: Number(omega3Slider.value)
+      };
+      q = { w: 1, x: 0, y: 0, z: 0 };
+      time = 0;
+      trace = [];
+      flipCount = 0;
+      flipSign = 1;
+    }
+
+    function resetAfterParameterChange() {
+      updateSliderLabels();
+      resetSimulation();
+      draw();
+    }
+
+    function omegaDerivative(w) {
+      return {
+        x: ((I2 - I3) / I1) * w.y * w.z,
+        y: ((I3 - I1) / I2) * w.z * w.x,
+        z: ((I1 - I2) / I3) * w.x * w.y
+      };
+    }
+
+    function addOmega(a, b, factor) {
+      return {
+        x: a.x + b.x * factor,
+        y: a.y + b.y * factor,
+        z: a.z + b.z * factor
+      };
+    }
+
+    function integrateOmegaRK4(dt) {
+      const k1 = omegaDerivative(omega);
+      const k2 = omegaDerivative(addOmega(omega, k1, dt / 2));
+      const k3 = omegaDerivative(addOmega(omega, k2, dt / 2));
+      const k4 = omegaDerivative(addOmega(omega, k3, dt));
+
+      omega.x += dt / 6 * (k1.x + 2 * k2.x + 2 * k3.x + k4.x);
+      omega.y += dt / 6 * (k1.y + 2 * k2.y + 2 * k3.y + k4.y);
+      omega.z += dt / 6 * (k1.z + 2 * k2.z + 2 * k3.z + k4.z);
+    }
+
+    function quatMultiply(a, b) {
+      return {
+        w: a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+        x: a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+        y: a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+        z: a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w
+      };
+    }
+
+    function quatNormalize(a) {
+      const n = Math.sqrt(a.w * a.w + a.x * a.x + a.y * a.y + a.z * a.z);
+      return { w: a.w / n, x: a.x / n, y: a.y / n, z: a.z / n };
+    }
+
+    function quatConjugate(a) {
+      return { w: a.w, x: -a.x, y: -a.y, z: -a.z };
+    }
+
+    function quatFromAxisAngle(axis, angle) {
+      const half = angle / 2;
+      const s = Math.sin(half);
+      return {
+        w: Math.cos(half),
+        x: axis.x * s,
+        y: axis.y * s,
+        z: axis.z * s
+      };
+    }
+
+    function rotateVectorByQuaternion(v, quat) {
+      const p = { w: 0, x: v.x, y: v.y, z: v.z };
+      const result = quatMultiply(quatMultiply(quat, p), quatConjugate(quat));
+      return { x: result.x, y: result.y, z: result.z };
+    }
+
+    function integrateOrientation(dt) {
+      const magnitude = Math.sqrt(omega.x * omega.x + omega.y * omega.y + omega.z * omega.z);
+      if (magnitude < 1e-10) return;
+
+      const axis = {
+        x: omega.x / magnitude,
+        y: omega.y / magnitude,
+        z: omega.z / magnitude
+      };
+
+      // Since omega is expressed in the body frame, multiply the incremental rotation on the right.
+      const dq = quatFromAxisAngle(axis, magnitude * dt);
+      q = quatNormalize(quatMultiply(q, dq));
+    }
+
+    function stepSimulation(dt) {
+      integrateOmegaRK4(dt);
+      integrateOrientation(dt);
+      time += dt;
+      updateFlipCounter();
+    }
+
+    function getAngularMomentumWorld() {
+      const Lbody = { x: I1 * omega.x, y: I2 * omega.y, z: I3 * omega.z };
+      return rotateVectorByQuaternion(Lbody, q);
+    }
+
+    function magnitude(v) {
+      return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    }
+
+    function normalize(v) {
+      const n = magnitude(v);
+      if (n < 1e-12) return { x: 0, y: 0, z: 0 };
+      return { x: v.x / n, y: v.y / n, z: v.z / n };
+    }
+
+    function dot(a, b) {
+      return a.x * b.x + a.y * b.y + a.z * b.z;
+    }
+
+    function updateFlipCounter() {
+      const e2World = rotateVectorByQuaternion({ x: 0, y: 1, z: 0 }, q);
+      const Lworld = normalize(getAngularMomentumWorld());
+      const alignment = dot(e2World, Lworld);
+
+      if (alignment * flipSign < -0.65) {
+        flipCount += 1;
+        flipSign *= -1;
+      }
+    }
+
+    function project3D(p) {
+      const factor = viewScale * cameraDistance / (cameraDistance - p.z);
+      return {
+        x: centerX + factor * p.x,
+        y: centerY - factor * p.y,
+        depth: p.z
+      };
+    }
+
+    function drawLine3D(a, b, color, width = 2, dashed = false) {
+      const pa = project3D(a);
+      const pb = project3D(b);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      if (dashed) ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawText3D(text, p, color) {
+      const pp = project3D(p);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.font = "14px Arial";
+      ctx.fillText(text, pp.x + 6, pp.y - 6);
+      ctx.restore();
+    }
+
+    function drawGrid() {
+      ctx.save();
+      ctx.strokeStyle = "#eef1f5";
+      ctx.lineWidth = 1;
+
+      for (let x = 0; x <= canvas.width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+
+      for (let y = 0; y <= canvas.height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawTrace() {
+      if (!showTraceCheckbox.checked || trace.length < 2) return;
+      ctx.save();
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = "rgba(220, 20, 60, 0.55)";
+      ctx.beginPath();
+      ctx.moveTo(trace[0].x, trace[0].y);
+      for (let i = 1; i < trace.length; i++) {
+        ctx.lineTo(trace[i].x, trace[i].y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawBody() {
+      const hx = sizeX / 2;
+      const hy = sizeY / 2;
+      const hz = sizeZ / 2;
+
+      const verticesBody = [
+        { x: -hx, y: -hy, z: -hz },
+        { x:  hx, y: -hy, z: -hz },
+        { x:  hx, y:  hy, z: -hz },
+        { x: -hx, y:  hy, z: -hz },
+        { x: -hx, y: -hy, z:  hz },
+        { x:  hx, y: -hy, z:  hz },
+        { x:  hx, y:  hy, z:  hz },
+        { x: -hx, y:  hy, z:  hz }
+      ];
+
+      const verticesWorld = verticesBody.map(v => rotateVectorByQuaternion(v, q));
+      const verticesScreen = verticesWorld.map(project3D);
+
+      const faces = [
+        { idx: [0, 1, 2, 3], color: "rgba(64, 120, 210, 0.62)" },
+        { idx: [4, 5, 6, 7], color: "rgba(60, 170, 110, 0.62)" },
+        { idx: [0, 1, 5, 4], color: "rgba(230, 170, 70, 0.62)" },
+        { idx: [2, 3, 7, 6], color: "rgba(220, 90, 90, 0.62)" },
+        { idx: [1, 2, 6, 5], color: "rgba(120, 90, 210, 0.62)" },
+        { idx: [0, 3, 7, 4], color: "rgba(90, 180, 210, 0.62)" }
+      ];
+
+      faces.forEach(face => {
+        face.avgDepth = face.idx.reduce((sum, i) => sum + verticesScreen[i].depth, 0) / face.idx.length;
+      });
+
+      // Draw distant faces first.
+      faces.sort((a, b) => a.avgDepth - b.avgDepth);
+
+      ctx.save();
+      faces.forEach(face => {
+        ctx.beginPath();
+        const first = verticesScreen[face.idx[0]];
+        ctx.moveTo(first.x, first.y);
+        for (let i = 1; i < face.idx.length; i++) {
+          const p = verticesScreen[face.idx[i]];
+          ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = face.color;
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.lineWidth = 1.2;
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // Draw a simple wing-nut-like bar through the body to evoke the space demonstration.
+      const leftWing = rotateVectorByQuaternion({ x: -hx * 1.15, y: 0, z: 0 }, q);
+      const rightWing = rotateVectorByQuaternion({ x: hx * 1.15, y: 0, z: 0 }, q);
+      drawLine3D(leftWing, rightWing, "#111", 5);
+    }
+
+    function drawAxesAndVectors() {
+      const e1 = rotateVectorByQuaternion({ x: 1.55, y: 0, z: 0 }, q);
+      const e2 = rotateVectorByQuaternion({ x: 0, y: 1.55, z: 0 }, q);
+      const e3 = rotateVectorByQuaternion({ x: 0, y: 0, z: 1.55 }, q);
+
+      drawLine3D({ x: 0, y: 0, z: 0 }, e1, "#2d6cdf", 3);
+      drawLine3D({ x: 0, y: 0, z: 0 }, e2, "#dc143c", 4);
+      drawLine3D({ x: 0, y: 0, z: 0 }, e3, "#159447", 3);
+
+      drawText3D("e₁", e1, "#2d6cdf");
+      drawText3D("e₂ intermediate", e2, "#dc143c");
+      drawText3D("e₃", e3, "#159447");
+
+      if (showAngularMomentumCheckbox.checked) {
+        const Lhat = normalize(getAngularMomentumWorld());
+        const Ltip = { x: Lhat.x * 2.0, y: Lhat.y * 2.0, z: Lhat.z * 2.0 };
+        drawLine3D({ x: 0, y: 0, z: 0 }, Ltip, "#7b1fa2", 4, true);
+        drawText3D("L", Ltip, "#7b1fa2");
+      }
+    }
+
+    function drawInfo() {
+      const energy = 0.5 * (I1 * omega.x * omega.x + I2 * omega.y * omega.y + I3 * omega.z * omega.z);
+      const Lbody = { x: I1 * omega.x, y: I2 * omega.y, z: I3 * omega.z };
+      const Lmag = magnitude(Lbody);
+      const e2World = rotateVectorByQuaternion({ x: 0, y: 1, z: 0 }, q);
+      const Lworld = normalize(getAngularMomentumWorld());
+      const alignment = dot(e2World, Lworld);
+
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      ctx.fillRect(16, 16, 395, 195);
+      ctx.strokeStyle = "#ddd";
+      ctx.strokeRect(16, 16, 395, 195);
+
+      ctx.fillStyle = "#222";
+      ctx.font = "14px Arial";
+      ctx.fillText(`time = ${time.toFixed(2)} s`, 30, 42);
+      ctx.fillText(`ω₁ = ${omega.x.toFixed(2)}, ω₂ = ${omega.y.toFixed(2)}, ω₃ = ${omega.z.toFixed(2)} rad/s`, 30, 64);
+      ctx.fillText(`I₁ = ${I1.toFixed(3)}, I₂ = ${I2.toFixed(3)}, I₃ = ${I3.toFixed(3)} kg·m²`, 30, 86);
+      ctx.fillText(`Energy ≈ ${energy.toFixed(3)}, |L| ≈ ${Lmag.toFixed(3)}`, 30, 108);
+      ctx.fillText(`alignment of e₂ with L = ${alignment.toFixed(2)}`, 30, 130);
+      ctx.fillText(`detected flips = ${flipCount}`, 30, 152);
+
+      ctx.fillStyle = Math.abs(omega.y) > Math.abs(omega.x) && Math.abs(omega.y) > Math.abs(omega.z) ? "#9a4a00" : "#444";
+      ctx.font = "bold 14px Arial";
+      ctx.fillText("Rotation mainly about e₂ is unstable.", 30, 178);
+      ctx.restore();
+    }
+
+    function drawStatusMessage() {
+      ctx.save();
+      ctx.font = "bold 15px Arial";
+      ctx.fillStyle = "#0a5f8f";
+      ctx.fillText("Zero-gravity, torque-free rotation: no gravity and no external torque are used in the model.", 24, canvas.height - 24);
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawGrid();
+      drawTrace();
+      drawBody();
+      drawAxesAndVectors();
+      drawInfo();
+      drawStatusMessage();
+    }
+
+    let lastFrameTime = performance.now();
+
+    function animate(now) {
+      const realDt = Math.min((now - lastFrameTime) / 1000, 0.035);
+      lastFrameTime = now;
+
+      if (running) {
+        const speed = Number(speedSlider.value);
+        const totalDt = realDt * speed;
+
+        // Many small steps keep the torque-free rotation stable.
+        const steps = 10;
+        const dt = totalDt / steps;
+
+        for (let i = 0; i < steps; i++) {
+          stepSimulation(dt);
+        }
+
+        const e2World = rotateVectorByQuaternion({ x: 0, y: 1.55, z: 0 }, q);
+        const e2Tip = project3D(e2World);
+        trace.push({ x: e2Tip.x, y: e2Tip.y });
+        if (trace.length > maxTraceLength) trace.shift();
+      }
+
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    omega1Slider.addEventListener("input", resetAfterParameterChange);
+    omega2Slider.addEventListener("input", resetAfterParameterChange);
+    omega3Slider.addEventListener("input", resetAfterParameterChange);
+    massSlider.addEventListener("input", resetAfterParameterChange);
+    sizeXSlider.addEventListener("input", resetAfterParameterChange);
+    sizeYSlider.addEventListener("input", resetAfterParameterChange);
+    sizeZSlider.addEventListener("input", resetAfterParameterChange);
+    speedSlider.addEventListener("input", updateSliderLabels);
+
+    startPauseButton.addEventListener("click", () => {
+      running = !running;
+      startPauseButton.textContent = running ? "Pause" : "Start";
+    });
+
+    resetButton.addEventListener("click", () => {
+      resetSimulation();
+      draw();
+    });
+
+    clearTraceButton.addEventListener("click", () => {
+      trace = [];
+    });
+
+    presetIntermediateButton.addEventListener("click", () => {
+      omega1Slider.value = "0.05";
+      omega2Slider.value = "4.00";
+      omega3Slider.value = "0.03";
+      sizeXSlider.value = "2.40";
+      sizeYSlider.value = "1.00";
+      sizeZSlider.value = "0.35";
+      speedSlider.value = "0.70";
+      resetAfterParameterChange();
+    });
+
+    presetStable1Button.addEventListener("click", () => {
+      omega1Slider.value = "4.00";
+      omega2Slider.value = "0.04";
+      omega3Slider.value = "0.02";
+      sizeXSlider.value = "2.40";
+      sizeYSlider.value = "1.00";
+      sizeZSlider.value = "0.35";
+      speedSlider.value = "0.70";
+      resetAfterParameterChange();
+    });
+
+    presetStable3Button.addEventListener("click", () => {
+      omega1Slider.value = "0.04";
+      omega2Slider.value = "0.02";
+      omega3Slider.value = "4.00";
+      sizeXSlider.value = "2.40";
+      sizeYSlider.value = "1.00";
+      sizeZSlider.value = "0.35";
+      speedSlider.value = "0.70";
+      resetAfterParameterChange();
+    });
+
+    updateSliderLabels();
+    resetSimulation();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
